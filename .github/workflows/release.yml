@@ -1,0 +1,15 @@
+name: Release
+
+# "Run workflow" cuts the next CalVer release (YYYY.M.N). Callers pin the
+# reusable workflows to a release's commit SHA; Dependabot bumps them.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    uses: ./.github/workflows/calver.yml
+    permissions:
+      contents: write

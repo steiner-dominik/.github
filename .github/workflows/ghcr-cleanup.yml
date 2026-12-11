@@ -1,0 +1,31 @@
+name: GHCR cleanup
+
+# Reusable: removes untagged, ghost and partial image versions from the repo's
+# GHCR package (multi-arch aware: platform images of tagged releases are kept).
+# Tagged versions (releases, edge, latest) are never touched.
+on:
+  workflow_call:
+    inputs:
+      dry-run:
+        type: boolean
+        default: true
+      package:
+        description: Package name (usually the repository name)
+        type: string
+        required: true
+
+permissions:
+  packages: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          token: ${{ github.token }}
+          package: ${{ inputs.package }}
+          delete-untagged: true
+          delete-ghost-images: true
+          delete-partial-images: true
+          dry-run: ${{ inputs.dry-run }}

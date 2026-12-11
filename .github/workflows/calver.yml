@@ -1,0 +1,61 @@
+name: CalVer
+
+# Reusable: decides the release version (CalVer YYYY.M.N, like Home Assistant).
+# - release event:            the published release's tag
+# - input "version" set:      that existing tag (rebuild)
+# - otherwise (Release button): next free YYYY.M.N for this month; creates the
+#   tag + GitHub release with generated notes on the current commit.
+# Transition: if old day-based tags (YYYY.MM.DD.N) exist for this month, N starts
+# above the highest day so the new version still sorts higher.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ""
+    outputs:
+      version:
+        value: ${{ jobs.version.outputs.version }}
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = release ]; then
+            v="$REF_NAME"
+          elif [ -n "$INPUT_VERSION" ]; then
+            v="$INPUT_VERSION"
+            if ! git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+              echo "::error::Tag $v does not exist"; exit 1
+            fi
+          else
+            y=$(date -u +%Y); m=$(date -u +%-m); mm=$(printf %02d "$m"); n=0
+            for t in $(git tag -l "$y.$m.*"); do
+              if [[ $t =~ ^$y\.$m\.([0-9]+)$ ]] && (( BASH_REMATCH[1] >= n )); then n=$(( BASH_REMATCH[1] + 1 )); fi
+            done
+            for t in $(git tag -l "$y.$mm.*"); do
+              if [[ $t =~ ^$y\.$mm\.([0-9]+)\.[0-9]+$ ]] && (( 10#${BASH_REMATCH[1]} >= n )); then n=$(( 10#${BASH_REMATCH[1]} + 1 )); fi
+            done
+            v="$y.$m.$n"
+            gh release create "$v" --target "$GITHUB_SHA" --title "$v" --generate-notes
+          fi
+          if ! [[ $v =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+$ ]]; then echo "::warning::$v is not CalVer YYYY.M.N"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "### Version $v" >> "$GITHUB_STEP_SUMMARY"
