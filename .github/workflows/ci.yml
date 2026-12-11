@@ -24,3 +24,12 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+
+  # Dependabot patch/minor updates merge only after every CI job above passed.
+  dependabot:
+    needs: [actionlint, secrets]
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/dependabot-auto-merge.yml
+    permissions:
+      contents: write
+      pull-requests: write

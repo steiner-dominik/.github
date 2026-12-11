@@ -10,8 +10,3 @@ jobs:
     uses: ./.github/workflows/pr-title.yml
     permissions:
       pull-requests: write
-  dependabot:
-    uses: ./.github/workflows/dependabot-auto-merge.yml
-    permissions:
-      contents: write
-      pull-requests: write
