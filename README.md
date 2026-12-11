@@ -21,6 +21,9 @@ GitHub uses these for every repository that has no file of its own:
 | [`docker-release.yml`](.github/workflows/docker-release.yml) | multi-arch GHCR image with SBOM, provenance, attestation |
 | [`ghcr-cleanup.yml`](.github/workflows/ghcr-cleanup.yml) | removes untagged / ghost / partial image versions |
 
+Callers run `dependabot-auto-merge.yml` as the last job of `ci.yml` with `needs:` on every
+other job, so an update merges only after CI passed (also without rulesets).
+
 Call them pinned by commit SHA with the release as comment; Dependabot keeps the pin current:
 
 ```yaml
