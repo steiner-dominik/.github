@@ -10,3 +10,5 @@ jobs:
     uses: ./.github/workflows/pr-title.yml
     permissions:
       pull-requests: write
+  dependencies:
+    uses: ./.github/workflows/dependency-review.yml

@@ -17,7 +17,9 @@ GitHub uses these for every repository that has no file of its own:
 | [`secrets.yml`](.github/workflows/secrets.yml) | gitleaks over the full history |
 | [`pr-title.yml`](.github/workflows/pr-title.yml) | Conventional-Commit PR titles + release-note labels |
 | [`dependabot-auto-merge.yml`](.github/workflows/dependabot-auto-merge.yml) | auto-merge for Dependabot patch/minor (not runtime images) |
-| [`calver.yml`](.github/workflows/calver.yml) | decides / cuts the CalVer `YYYY.M.N` release |
+| [`calver.yml`](.github/workflows/calver.yml) | decides / cuts the CalVer `YYYY.M.N` release (tag + draft) |
+| [`finalize-release.yml`](.github/workflows/finalize-release.yml) | publishes the draft once images and assets are in place |
+| [`dependency-review.yml`](.github/workflows/dependency-review.yml) | fails PRs that add vulnerable dependencies (public repos) |
 | [`docker-release.yml`](.github/workflows/docker-release.yml) | multi-arch GHCR image with SBOM, provenance, attestation |
 | [`ghcr-cleanup.yml`](.github/workflows/ghcr-cleanup.yml) | removes untagged / ghost / partial image versions |
 

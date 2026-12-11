@@ -13,3 +13,12 @@ jobs:
     uses: ./.github/workflows/calver.yml
     permissions:
       contents: write
+
+  publish:
+    needs: version
+    if: needs.version.outputs.draft == 'true'
+    uses: ./.github/workflows/finalize-release.yml
+    permissions:
+      contents: write
+    with:
+      version: ${{ needs.version.outputs.version }}

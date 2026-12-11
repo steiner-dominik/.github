@@ -1,0 +1,23 @@
+name: Finalize release
+
+# Reusable: publishes the draft release created by calver.yml, after every image and
+# asset of the release is in place. With immutable releases on, the tag and the
+# assets are locked from this moment on.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false
