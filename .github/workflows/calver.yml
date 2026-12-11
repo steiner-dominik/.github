@@ -4,7 +4,11 @@ name: CalVer
 # - release event:            the published release's tag
 # - input "version" set:      that existing tag (rebuild)
 # - otherwise (Release button): next free YYYY.M.N for this month; creates the
-#   tag + GitHub release with generated notes on the current commit.
+#   tag on the current commit and a DRAFT release with generated notes. Callers
+#   attach assets while it is a draft and publish it last with finalize-release.yml
+#   (immutable releases forbid adding assets after publishing).
+# Output "draft" says whether the release is still a draft (new, or a failed run
+# being retried): asset jobs and finalize run only then.
 # Transition: if old day-based tags (YYYY.MM.DD.N) exist for this month, N starts
 # above the highest day so the new version still sorts higher.
 on:
@@ -16,6 +20,8 @@ on:
     outputs:
       version:
         value: ${{ jobs.version.outputs.version }}
+      draft:
+        value: ${{ jobs.version.outputs.draft }}
 
 permissions:
   contents: write
@@ -25,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      draft: ${{ steps.v.outputs.draft }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,8 +65,12 @@ jobs:
               if [[ $t =~ ^$y\.$mm\.([0-9]+)\.[0-9]+$ ]] && (( 10#${BASH_REMATCH[1]} >= n )); then n=$(( 10#${BASH_REMATCH[1]} + 1 )); fi
             done
             v="$y.$m.$n"
-            gh release create "$v" --target "$GITHUB_SHA" --title "$v" --generate-notes
+            git tag "$v" "$GITHUB_SHA"
+            git push origin "refs/tags/$v"
+            gh release create "$v" --verify-tag --draft --title "$v" --generate-notes
           fi
+          draft=$(gh release view "$v" --json isDraft --jq .isDraft 2>/dev/null || echo false)
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
           if ! [[ $v =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+$ ]]; then echo "::warning::$v is not CalVer YYYY.M.N"; fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "### Version $v" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Version $v (draft: $draft)" >> "$GITHUB_STEP_SUMMARY"
