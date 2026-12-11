@@ -21,3 +21,6 @@ jobs:
 
   secrets:
     uses: ./.github/workflows/secrets.yml
+    permissions:
+      contents: read
+      pull-requests: read
