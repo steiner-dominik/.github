@@ -24,7 +24,17 @@ jobs:
             (contains(steps.meta.outputs.dependency-names, 'python') ||
              contains(steps.meta.outputs.dependency-names, 'node') ||
              contains(steps.meta.outputs.dependency-names, 'golang')))
-        run: gh pr merge --auto --squash "$PR_URL"
+        # GitHub refuses auto-merge when nothing it would wait for is left
+        # ("unstable"/"clean status"): the only check still running is this job.
+        # Callers run it after all their other jobs, so merging directly is the
+        # same thing then. Any other error still fails the job.
+        run: |
+          if ! error=$(gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL" 2>&1); then
+            echo "$error"
+            grep -qE 'is in (unstable|clean) status' <<< "$error" || exit 1
+            gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+          fi
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GH_TOKEN: ${{ github.token }}
