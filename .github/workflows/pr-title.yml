@@ -30,7 +30,11 @@ jobs:
             release
             revert
           requireScope: false
+      # GitHub only gives a read-only token to pull requests from forks, whatever
+      # the permissions above say: the label would fail the (required) check.
+      # A maintainer sets it by hand.
       - name: Label by type
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
